@@ -1,0 +1,2683 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XII-I Kesehatan 1 | Sistem Kehadiran Siswa</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4ECDC4;
+            --primary-light: #A7FFEB;
+            --secondary: #FFB88C;
+            --secondary-light: #FFE4D6;
+            --accent: #FF6B6B;
+            --accent-light: #FFCDCD;
+            --text: #2D3436;
+            --text-light: #636E72;
+            --bg: #F9F7FE;
+            --card: #FFFFFF;
+            --success: #55EFC4;
+            --warning: #FFEAA7;
+            --warning-text: #E17055;
+            --danger: #FD79A8;
+            --shadow: rgba(78, 205, 196, 0.1);
+            --medical: #74B9FF;
+            --purple: #A29BFE;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Notification Toast */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 350px;
+        }
+        
+        .toast {
+            background: white;
+            border-radius: 12px;
+            padding: 16px 20px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateX(150%);
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            border-left: 5px solid var(--primary);
+        }
+        
+        .toast.show {
+            transform: translateX(0);
+        }
+        
+        .toast.success { border-left-color: var(--success); }
+        .toast.warning { border-left-color: var(--warning); }
+        .toast.error { border-left-color: var(--danger); }
+        .toast.info { border-left-color: var(--medical); }
+        
+        .toast-icon {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+        
+        .toast.success .toast-icon { color: var(--success); }
+        .toast.warning .toast-icon { color: var(--warning-text); }
+        .toast.error .toast-icon { color: var(--danger); }
+        .toast.info .toast-icon { color: var(--medical); }
+        
+        .toast-content {
+            flex: 1;
+        }
+        
+        .toast-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .toast-message {
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+        
+        .toast-close {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 4px;
+            transition: color 0.3s;
+        }
+        
+        .toast-close:hover {
+            color: var(--text);
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--medical) 100%);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px var(--shadow);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 30px 30px;
+            opacity: 0.2;
+        }
+        
+        .medical-icon {
+            position: absolute;
+            font-size: 1.5rem;
+            opacity: 0.2;
+            animation: floatIcon 15s ease-in-out infinite;
+        }
+        
+        .medical-icon:nth-child(1) { top: 10%; left: 5%; animation-delay: 0s; }
+        .medical-icon:nth-child(2) { top: 20%; right: 10%; animation-delay: 2s; }
+        .medical-icon:nth-child(3) { bottom: 15%; left: 8%; animation-delay: 4s; }
+        .medical-icon:nth-child(4) { bottom: 10%; right: 5%; animation-delay: 6s; }
+        
+        @keyframes floatIcon {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+        }
+        
+        h1 {
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            position: relative;
+            display: inline-block;
+        }
+        
+        h1::after {
+            content: "";
+            position: absolute;
+            bottom: -5px;
+            left: 10%;
+            width: 80%;
+            height: 4px;
+            background-color: var(--secondary);
+            border-radius: 2px;
+        }
+        
+        .header-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .header-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            font-weight: 300;
+            margin-bottom: 5px;
+        }
+        
+        .class-info {
+            font-size: 1.2rem;
+            font-weight: 600;
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 8px 20px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+        }
+        
+        .date-display {
+            font-size: 1.1rem;
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 8px 20px;
+            border-radius: 50px;
+            display: inline-block;
+            font-weight: 500;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            background-color: var(--card);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 25px var(--shadow);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .panel::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--primary), var(--medical));
+            transition: width 0.3s ease;
+        }
+        
+        .panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px var(--shadow);
+        }
+        
+        .panel:hover::before {
+            width: 10px;
+        }
+        
+        .panel-title {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1.6rem;
+            margin-bottom: 20px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .panel-title i {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .panel:hover .panel-title i {
+            transform: rotate(15deg) scale(1.1);
+            background: linear-gradient(135deg, var(--primary), var(--medical));
+            color: white;
+        }
+        
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .student-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .control-btn {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            padding: 8px 15px;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        
+        .control-btn:hover {
+            background-color: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px var(--shadow);
+        }
+        
+        .control-btn.danger {
+            background-color: var(--accent-light);
+            color: var(--accent);
+        }
+        
+        .control-btn.danger:hover {
+            background-color: var(--accent);
+            color: white;
+        }
+        
+        .reset-btn {
+            background-color: var(--accent-light);
+            color: var(--accent);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        
+        .reset-btn::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .reset-btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .reset-btn:hover {
+            background-color: var(--accent);
+            color: white;
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.2);
+        }
+        
+        .student-list {
+            max-height: 700px; /* Diperbesar untuk menampung semua siswa */
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        
+        .student-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            background-color: #F9F9FF;
+            transition: all 0.3s ease;
+            border-left: 5px solid var(--primary-light);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .student-item::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s;
+        }
+        
+        .student-item:hover::before {
+            left: 100%;
+        }
+        
+        .student-item:hover {
+            background-color: #F0F9FF;
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .student-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: var(--primary-light);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1.2rem;
+            margin-right: 15px;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .student-avatar::after {
+            content: "";
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            bottom: -10px;
+            background: linear-gradient(45deg, var(--primary-light), var(--purple), var(--medical));
+            border-radius: 50%;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .student-item:hover .student-avatar {
+            transform: scale(1.1) rotate(5deg);
+            color: white;
+        }
+        
+        .student-item:hover .student-avatar::after {
+            opacity: 1;
+        }
+        
+        .student-info {
+            flex-grow: 1;
+            min-width: 0;
+        }
+        
+        .student-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .student-item:hover .student-name {
+            color: var(--primary);
+            transform: translateX(5px);
+        }
+        
+        .student-nis {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            transition: all 0.3s ease;
+        }
+        
+        .student-item:hover .student-nis {
+            color: var(--text);
+        }
+        
+        .attendance-status {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        
+        .status-btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.85rem;
+            position: relative;
+            overflow: hidden;
+            white-space: nowrap;
+            min-width: 60px;
+            text-align: center;
+        }
+        
+        .status-btn::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+        
+        .status-btn:active::after {
+            width: 100px;
+            height: 100px;
+        }
+        
+        .status-btn:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .hadir {
+            background-color: var(--success);
+            color: var(--text);
+        }
+        
+        .izin {
+            background-color: var(--warning);
+            color: var(--warning-text);
+        }
+        
+        .sakit {
+            background-color: var(--accent-light);
+            color: var(--accent);
+        }
+        
+        .alpa {
+            background-color: var(--danger);
+            color: white;
+            min-width: 65px;
+        }
+        
+        .selected {
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8), 0 0 0 6px currentColor;
+            animation: pulseSelected 1.5s infinite;
+        }
+        
+        @keyframes pulseSelected {
+            0% { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8), 0 0 0 6px currentColor; }
+            50% { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8), 0 0 0 10px currentColor; }
+            100% { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8), 0 0 0 6px currentColor; }
+        }
+        
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .summary-card {
+            background-color: var(--card);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px var(--shadow);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .summary-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(to right, var(--primary), var(--medical));
+            transition: height 0.3s ease;
+        }
+        
+        .summary-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px var(--shadow);
+        }
+        
+        .summary-card:hover::before {
+            height: 10px;
+        }
+        
+        .summary-card i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--primary);
+            transition: all 0.3s ease;
+        }
+        
+        .summary-card:hover i {
+            transform: scale(1.2) rotate(10deg);
+            color: var(--medical);
+        }
+        
+        .summary-card .count {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 10px 0;
+            transition: all 0.3s ease;
+        }
+        
+        .summary-card:hover .count {
+            transform: scale(1.1);
+            color: var(--primary);
+        }
+        
+        .summary-card .label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+        
+        .summary-card:hover .label {
+            color: var(--text);
+            letter-spacing: 1.5px;
+        }
+        
+        .attendance-form {
+            margin-top: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #E6E6FF;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background-color: #F9F9FF;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(78, 205, 196, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--medical) 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn:hover::before {
+            left: 100%;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px var(--shadow);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .attendance-log {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .log-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            background-color: #F9F9FF;
+            transition: all 0.3s ease;
+        }
+        
+        .log-item:nth-child(odd) {
+            background-color: #F0F9FF;
+        }
+        
+        .log-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .log-name {
+            font-weight: 500;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+        
+        .log-item:hover .log-name {
+            color: var(--primary);
+            transform: translateX(5px);
+        }
+        
+        .log-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .log-item:hover .log-status {
+            transform: scale(1.05);
+        }
+        
+        .log-time {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-left: 10px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .log-item:hover .log-time {
+            color: var(--text);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid #E6E6FF;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        footer::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(to right, transparent, var(--primary), transparent);
+        }
+        
+        .highlight {
+            color: var(--primary);
+            font-weight: 600;
+            position: relative;
+            display: inline-block;
+        }
+        
+        .highlight::after {
+            content: "";
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: var(--primary);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+        
+        footer:hover .highlight::after {
+            transform: scaleX(1);
+        }
+        
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #F0F0FF;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(to bottom, var(--primary-light), var(--medical));
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(to bottom, var(--primary), var(--medical));
+            transform: scale(1.1);
+        }
+        
+        /* Status badges */
+        .status-badge {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+        
+        .badge-hadir { background-color: rgba(85, 239, 196, 0.2); color: #00B894; }
+        .badge-izin { background-color: rgba(255, 234, 167, 0.2); color: #E17055; }
+        .badge-sakit { background-color: rgba(255, 205, 205, 0.2); color: #FF6B6B; }
+        .badge-alpa { background-color: rgba(253, 121, 168, 0.2); color: #FD79A8; }
+        
+        /* Floating Action Button */
+        .fab-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 100;
+        }
+        
+        .fab {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--medical));
+            color: white;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: floatFab 3s ease-in-out infinite;
+        }
+        
+        @keyframes floatFab {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .fab:hover {
+            transform: scale(1.1) rotate(10deg);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Progress Bar */
+        .progress-container {
+            margin-top: 20px;
+            background-color: #F0F0FF;
+            border-radius: 10px;
+            height: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(to right, var(--primary), var(--medical));
+            border-radius: 10px;
+            width: 0%;
+            transition: width 1s ease;
+        }
+        
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .modal.show {
+            display: flex;
+            opacity: 1;
+        }
+        
+        .modal-content {
+            background-color: var(--card);
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+            transform: translateY(-30px);
+            transition: transform 0.3s ease;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .modal.show .modal-content {
+            transform: translateY(0);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1.8rem;
+            color: var(--primary);
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: color 0.3s;
+            padding: 5px;
+        }
+        
+        .modal-close:hover {
+            color: var(--text);
+        }
+        
+        /* Backup File Modal */
+        .backup-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .backup-option {
+            background: var(--primary-light);
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .backup-option:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px var(--shadow);
+        }
+        
+        .backup-option i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+        
+        .backup-option .desc {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .panel {
+                padding: 20px;
+            }
+            
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .attendance-status {
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+            
+            .status-btn {
+                padding: 6px 8px;
+                font-size: 0.8rem;
+                min-width: 55px;
+            }
+            
+            .alpa {
+                min-width: 60px;
+            }
+            
+            .student-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .attendance-status {
+                width: 100%;
+                margin-top: 10px;
+                justify-content: space-between;
+            }
+            
+            .status-btn {
+                flex: 1;
+                text-align: center;
+            }
+            
+            .panel-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .fab-container {
+                bottom: 20px;
+                right: 20px;
+            }
+            
+            .fab {
+                width: 50px;
+                height: 50px;
+                font-size: 1.2rem;
+            }
+            
+            .log-name {
+                max-width: 150px;
+            }
+            
+            .header-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .student-controls {
+                justify-content: center;
+            }
+            
+            .student-list {
+                max-height: 600px; /* Adjusted for mobile */
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer"></div>
+    
+    <!-- Modal Laporan -->
+    <div class="modal" id="reportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title"><i class="fas fa-chart-bar"></i> Laporan Kehadiran</h2>
+                <button class="modal-close" id="closeReportModal">&times;</button>
+            </div>
+            <div id="reportContent">
+                <!-- Konten laporan akan dimuat di sini -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Pengaturan -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title"><i class="fas fa-cog"></i> Pengaturan Sistem</h2>
+                <button class="modal-close" id="closeSettingsModal">&times;</button>
+            </div>
+            <div id="settingsContent">
+                <div class="form-group">
+                    <label for="autoSave">Auto-save Data</label>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="autoSave" checked>
+                        <span>Simpan otomatis setiap perubahan</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="notificationSound">Suara Notifikasi</label>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="notificationSound" checked>
+                        <span>Aktifkan suara notifikasi</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="themeColor">Warna Tema</label>
+                    <select id="themeColor" class="form-control">
+                        <option value="medical">Medical (Biru-Hijau)</option>
+                        <option value="ocean">Ocean (Biru)</option>
+                        <option value="sunset">Sunset (Oranye-Merah)</option>
+                        <option value="forest">Forest (Hijau)</option>
+                    </select>
+                </div>
+                <button class="btn" id="saveSettings">
+                    <i class="fas fa-save"></i> Simpan Pengaturan
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Backup File -->
+    <div class="modal" id="backupModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title"><i class="fas fa-file-export"></i> Ekspor Data Kehadiran</h2>
+                <button class="modal-close" id="closeBackupModal">&times;</button>
+            </div>
+            <div>
+                <p>Pilih format file untuk ekspor data kehadiran:</p>
+                <div class="backup-options">
+                    <div class="backup-option" id="exportPDF">
+                        <i class="fas fa-file-pdf"></i>
+                        <strong>Ekspor ke PDF</strong>
+                        <div class="desc">File PDF yang rapi untuk dicetak</div>
+                    </div>
+                    <div class="backup-option" id="exportExcel">
+                        <i class="fas fa-file-excel"></i>
+                        <strong>Ekspor ke Excel</strong>
+                        <div class="desc">File Excel untuk analisis data</div>
+                    </div>
+                    <div class="backup-option" id="exportCSV">
+                        <i class="fas fa-file-csv"></i>
+                        <strong>Ekspor ke CSV</strong>
+                        <div class="desc">File CSV untuk kompatibilitas luas</div>
+                    </div>
+                    <div class="backup-option" id="exportJSON">
+                        <i class="fas fa-file-code"></i>
+                        <strong>Ekspor ke JSON</strong>
+                        <div class="desc">File JSON untuk backup data lengkap</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <header>
+            <i class="fas fa-stethoscope medical-icon"></i>
+            <i class="fas fa-heartbeat medical-icon"></i>
+            <i class="fas fa-pills medical-icon"></i>
+            <i class="fas fa-hospital medical-icon"></i>
+            
+            <h1><i class="fas fa-clipboard-check"></i> XII-I Kesehatan 1</h1>
+            <p class="subtitle">Sistem Kehadiran Siswa Berbasis Web</p>
+            <div class="class-info">Kelas XII-I Kesehatan 1</div>
+            <div class="date-display" id="currentDate"></div>
+            
+            <!-- Header Controls -->
+            <div class="header-controls">
+                <button class="header-btn" id="viewReport">
+                    <i class="fas fa-chart-line"></i> Lihat Laporan
+                </button>
+                <button class="header-btn" id="openSettings">
+                    <i class="fas fa-cog"></i> Pengaturan
+                </button>
+                <button class="header-btn" id="backupData">
+                    <i class="fas fa-file-export"></i> Ekspor Data
+                </button>
+                <button class="header-btn" id="printReport">
+                    <i class="fas fa-print"></i> Cetak Laporan
+                </button>
+            </div>
+            
+            <!-- Progress bar -->
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="progress-text" id="progressText">0% Kehadiran Tercatat</div>
+        </header>
+        
+        <div class="main-content">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title"><i class="fas fa-users"></i> Daftar Siswa (37 Siswa)</h2>
+                    <div class="student-controls">
+                        <button class="control-btn" id="markAllPresent">
+                            <i class="fas fa-check-circle"></i> Tandai Semua Hadir
+                        </button>
+                        <button class="control-btn" id="searchStudent">
+                            <i class="fas fa-search"></i> Cari Siswa
+                        </button>
+                        <button class="control-btn" id="filterByStatus">
+                            <i class="fas fa-filter"></i> Filter Status
+                        </button>
+                    </div>
+                </div>
+                <div class="student-list" id="studentList">
+                    <!-- Daftar siswa akan dimuat di sini melalui JavaScript -->
+                </div>
+            </div>
+            
+            <div class="panel">
+                <h2 class="panel-title"><i class="fas fa-chart-pie"></i> Statistik Kehadiran</h2>
+                <div class="summary-cards">
+                    <div class="summary-card">
+                        <i class="fas fa-user-check"></i>
+                        <div class="count" id="hadirCount">0</div>
+                        <div class="label">Hadir</div>
+                    </div>
+                    <div class="summary-card">
+                        <i class="fas fa-user-clock"></i>
+                        <div class="count" id="izinCount">0</div>
+                        <div class="label">Izin</div>
+                    </div>
+                    <div class="summary-card">
+                        <i class="fas fa-user-injured"></i>
+                        <div class="count" id="sakitCount">0</div>
+                        <div class="label">Sakit</div>
+                    </div>
+                    <div class="summary-card">
+                        <i class="fas fa-user-times"></i>
+                        <div class="count" id="alpaCount">0</div>
+                        <div class="label">Alpa</div>
+                    </div>
+                </div>
+                
+                <!-- Panel Informasi -->
+                <div style="background: linear-gradient(135deg, var(--primary-light), var(--accent-light)); 
+                          padding: 20px; border-radius: 15px; margin: 25px 0;">
+                    <h3 style="color: var(--primary); margin-bottom: 10px; display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-info-circle"></i> Informasi Hari Ini
+                    </h3>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                        <div>
+                            <div style="font-size: 0.9rem; color: var(--text-light);">Siswa Hadir</div>
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary);" id="todayPresent">0</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 0.9rem; color: var(--text-light);">Persentase</div>
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--medical);" id="todayPercentage">0%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="attendance-form">
+                    <h2 class="panel-title"><i class="fas fa-edit"></i> Input Kehadiran Manual</h2>
+                    <div class="form-group">
+                        <label for="studentSelect">Pilih Siswa</label>
+                        <select id="studentSelect" class="form-control">
+                            <!-- Opsi siswa akan dimuat melalui JavaScript -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Status Kehadiran</label>
+                        <div class="attendance-status">
+                            <button class="status-btn hadir" data-status="hadir">Hadir</button>
+                            <button class="status-btn izin" data-status="izin">Izin</button>
+                            <button class="status-btn sakit" data-status="sakit">Sakit</button>
+                            <button class="status-btn alpa" data-status="alpa">Alpa</button>
+                        </div>
+                    </div>
+                    <button class="btn" id="submitAttendance">
+                        <i class="fas fa-paper-plane"></i> Simpan Kehadiran
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title"><i class="fas fa-history"></i> Riwayat Kehadiran Hari Ini</h2>
+                <div style="display: flex; gap: 10px;">
+                    <button class="control-btn" id="sortByTime">
+                        <i class="fas fa-sort-amount-down"></i> Urutkan Waktu
+                    </button>
+                    <button class="reset-btn" id="resetAttendance">
+                        <i class="fas fa-redo"></i> Reset Data Hari Ini
+                    </button>
+                </div>
+            </div>
+            <div class="attendance-log" id="attendanceLog">
+                <!-- Riwayat kehadiran akan dimuat di sini -->
+            </div>
+        </div>
+        
+        <footer>
+            <p>Sistem Kehadiran XII-I Kesehatan 1 &copy; <span class="highlight">2023</span> | 
+               <span id="lastUpdate">Terakhir diperbarui: -</span>
+            </p>
+            <p>Total siswa: <span class="highlight" id="totalStudents">37</span> | 
+               Kehadiran tercatat: <span class="highlight" id="totalAttendance">0</span> | 
+               Versi: <span class="highlight">2.0</span>
+            </p>
+        </footer>
+    </div>
+    
+    <!-- Floating Action Buttons -->
+    <div class="fab-container">
+        <button class="fab" id="quickAttendance" title="Input Cepat">
+            <i class="fas fa-bolt"></i>
+        </button>
+        <button class="fab" id="exportData" title="Ekspor Data">
+            <i class="fas fa-download"></i>
+        </button>
+        <button class="fab" id="soundToggle" title="Suara ON/OFF">
+            <i class="fas fa-volume-up"></i>
+        </button>
+        <button class="fab" id="darkModeToggle" title="Mode Gelap">
+            <i class="fas fa-moon"></i>
+        </button>
+    </div>
+
+    <script>
+        // Data siswa kelas XII-I Kesehatan 1 - FULL DAFTAR SISWA
+        const students = [
+            { id: 1, name: "Afifah Indah Susanty", nis: "15363", avatar: "AI" },
+            { id: 2, name: "Ahmad Fadillah Irawan", nis: "15399", avatar: "AF" },
+            { id: 3, name: "Ahmad Fathier Maulana", nis: "15220", avatar: "AF" },
+            { id: 4, name: "Aisyah Nur A'Ni", nis: "15366", avatar: "AN" },
+            { id: 5, name: "Alberth Cybill Maspanator", nis: "15367", avatar: "AC" },
+            { id: 6, name: "Aleysia Br Sinukaban", nis: "15369", avatar: "AS" },
+            { id: 7, name: "Anastasya Octavina Wulandari", nis: "15293", avatar: "AO" },
+            { id: 8, name: "Annisa Disya Maritza", nis: "15371", avatar: "AD" },
+            { id: 9, name: "Aulia Fitriani", nis: "15223", avatar: "AF" },
+            { id: 10, name: "Aulia Salsabila Dikpa Cahyadi", nis: "15374", avatar: "AS" },
+            { id: 11, name: "Aurellia Callysta Putri", nis: "15407", avatar: "AC" },
+            { id: 12, name: "Azzura Atha Putri Dahlan", nis: "15376", avatar: "AA" },
+            { id: 13, name: "Beryl Azura Laksita", nis: "15261", avatar: "BA" },
+            { id: 14, name: "Cinta Syafira Ardhaini", nis: "15262", avatar: "CS" },
+            { id: 15, name: "Erica Nur Fitriadillah", nis: "15380", avatar: "EF" },
+            { id: 16, name: "Fairuz Najla Sheza Azzura", nis: "15225", avatar: "FN" },
+            { id: 17, name: "Gisya Emanuela Lopulalang", nis: "15305", avatar: "GL" },
+            { id: 18, name: "Ishmah Hasyyati", nis: "15274", avatar: "IH" },
+            { id: 19, name: "Jevina Diannayra Takalawesang", nis: "15386", avatar: "JD" },
+            { id: 20, name: "Lutfiyah Khaerunnisa", nis: "15417", avatar: "LK" },
+            { id: 21, name: "Marcel Pashesal Batoran", nis: "15232", avatar: "MP" },
+            { id: 22, name: "Muhammad Altaf Dzikriy", nis: "15234", avatar: "MA" },
+            { id: 23, name: "Muhammad Reza Efendi", nis: "15426", avatar: "MR" },
+            { id: 24, name: "Muliani", nis: "15281", avatar: "MU" },
+            { id: 25, name: "Munirah Afifah Ulyah", nis: "15238", avatar: "MA" },
+            { id: 26, name: "Nadiah Fairuz Ahmadi", nis: "15317", avatar: "NA" },
+            { id: 27, name: "Rafi'Ah Mahardiana", nis: "15284", avatar: "RM" },
+            { id: 28, name: "Regina Aulia Khafita Dini", nis: "15242", avatar: "RA" },
+            { id: 29, name: "Reva Aldriani Pratiwi", nis: "15286", avatar: "RA" },
+            { id: 30, name: "Reynatha Carlita Mustika Devi", nis: "15243", avatar: "RC" },
+            { id: 31, name: "Safira Annen Lolyta", nis: "15322", avatar: "SA" },
+            { id: 32, name: "Sham Dermawan", nis: "15246", avatar: "SD" },
+            { id: 33, name: "Shinta Ayu Firdasari", nis: "15323", avatar: "SA" },
+            { id: 34, name: "Siti Fauziah", nis: "15248", avatar: "SF" },
+            { id: 35, name: "Veihan Anastasya", nis: "15250", avatar: "VA" },
+            { id: 36, name: "Viola Rahmadevi", nis: "15480", avatar: "VR" },
+            { id: 37, name: "Vivi Karina Kinaya", nis: "15326", avatar: "VK" }
+        ];
+        
+        // Data kehadiran dan pengaturan
+        let attendanceData = JSON.parse(localStorage.getItem('attendanceDataXIIKesehatan1')) || { records: [] };
+        let systemSettings = JSON.parse(localStorage.getItem('systemSettings')) || {
+            autoSave: true,
+            notificationSound: true,
+            theme: 'medical',
+            darkMode: false
+        };
+        let soundEnabled = systemSettings.notificationSound;
+        let isDarkMode = systemSettings.darkMode;
+        
+        // Fungsi untuk menampilkan toast notification
+        function showToast(message, type = 'info', duration = 3000) {
+            const toastContainer = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icons = {
+                success: 'fas fa-check-circle',
+                warning: 'fas fa-exclamation-triangle',
+                error: 'fas fa-times-circle',
+                info: 'fas fa-info-circle'
+            };
+            
+            toast.innerHTML = `
+                <i class="toast-icon ${icons[type]}"></i>
+                <div class="toast-content">
+                    <div class="toast-title">${type.charAt(0).toUpperCase() + type.slice(1)}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close">&times;</button>
+            `;
+            
+            toastContainer.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 100);
+            
+            const closeBtn = toast.querySelector('.toast-close');
+            closeBtn.addEventListener('click', () => {
+                closeToast(toast);
+            });
+            
+            if (duration > 0) {
+                setTimeout(() => {
+                    closeToast(toast);
+                }, duration);
+            }
+            
+            return toast;
+        }
+        
+        function closeToast(toast) {
+            toast.classList.remove('show');
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 400);
+        }
+        
+        // Fungsi untuk memainkan suara
+        function playSound(type) {
+            if (!soundEnabled) return;
+            
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            if (type === 'success') {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime);
+                oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.1);
+                oscillator.frequency.setValueAtTime(783.99, audioContext.currentTime + 0.2);
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            } else if (type === 'click') {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(200, audioContext.currentTime + 0.1);
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } else if (type === 'notification') {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
+                oscillator.frequency.setValueAtTime(880, audioContext.currentTime + 0.1);
+                
+                gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.2);
+            }
+        }
+        
+        // Fungsi untuk update last update time
+        function updateLastUpdateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('id-ID', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            const dateString = now.toLocaleDateString('id-ID');
+            document.getElementById('lastUpdate').textContent = 
+                `Terakhir diperbarui: ${dateString} ${timeString}`;
+        }
+        
+        // Fungsi untuk menampilkan tanggal saat ini
+        function displayCurrentDate() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            };
+            const dateString = now.toLocaleDateString('id-ID', options);
+            document.getElementById('currentDate').textContent = dateString;
+        }
+        
+        // Fungsi untuk membuat avatar dengan warna acak
+        function getAvatarColor(name) {
+            const colors = [
+                "#4ECDC4", "#74B9FF", "#FFB88C", "#FF6B6B", 
+                "#55EFC4", "#A29BFE", "#FFEAA7", "#FD79A8",
+                "#81C4FF", "#D9A5FF", "#FF9A9E", "#7EDE8D"
+            ];
+            const index = name.charCodeAt(0) % colors.length;
+            return colors[index];
+        }
+        
+        // Fungsi untuk merender daftar siswa
+        function renderStudentList(filteredStudents = students) {
+            const studentList = document.getElementById('studentList');
+            studentList.innerHTML = '';
+            
+            filteredStudents.forEach(student => {
+                const today = new Date().toDateString();
+                const todayAttendance = attendanceData.records.find(record => 
+                    record.studentId === student.id && record.date === today
+                );
+                
+                const studentItem = document.createElement('div');
+                studentItem.className = 'student-item';
+                studentItem.innerHTML = `
+                    <div class="student-avatar" style="background-color: ${getAvatarColor(student.name)};">
+                        ${student.avatar}
+                    </div>
+                    <div class="student-info">
+                        <div class="student-name" title="${student.name}">${student.name}</div>
+                        <div class="student-nis">NIS: ${student.nis}</div>
+                    </div>
+                    <div class="attendance-status">
+                        <button class="status-btn hadir ${todayAttendance?.status === 'hadir' ? 'selected' : ''}" 
+                                data-id="${student.id}" data-status="hadir">Hadir</button>
+                        <button class="status-btn izin ${todayAttendance?.status === 'izin' ? 'selected' : ''}" 
+                                data-id="${student.id}" data-status="izin">Izin</button>
+                        <button class="status-btn sakit ${todayAttendance?.status === 'sakit' ? 'selected' : ''}" 
+                                data-id="${student.id}" data-status="sakit">Sakit</button>
+                        <button class="status-btn alpa ${todayAttendance?.status === 'alpa' ? 'selected' : ''}" 
+                                data-id="${student.id}" data-status="alpa">Alpa</button>
+                    </div>
+                `;
+                
+                studentList.appendChild(studentItem);
+            });
+            
+            // Event listener untuk tombol status
+            document.querySelectorAll('.status-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    playSound('click');
+                    
+                    const studentId = parseInt(this.getAttribute('data-id'));
+                    const status = this.getAttribute('data-status');
+                    
+                    const parent = this.parentElement;
+                    parent.querySelectorAll('.status-btn').forEach(btn => {
+                        btn.classList.remove('selected');
+                    });
+                    
+                    this.classList.add('selected');
+                    saveAttendance(studentId, status);
+                });
+            });
+        }
+        
+        // Fungsi untuk mengisi dropdown siswa
+        function populateStudentSelect() {
+            const studentSelect = document.getElementById('studentSelect');
+            studentSelect.innerHTML = '<option value="">-- Pilih Nama Siswa --</option>';
+            
+            students.forEach(student => {
+                const option = document.createElement('option');
+                option.value = student.id;
+                option.textContent = `${student.name} (${student.nis})`;
+                studentSelect.appendChild(option);
+            });
+            
+            document.querySelectorAll('.attendance-status .status-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    playSound('click');
+                    document.querySelectorAll('.attendance-status .status-btn').forEach(btn => {
+                        btn.classList.remove('selected');
+                    });
+                    this.classList.add('selected');
+                });
+            });
+        }
+        
+        // Fungsi untuk menyimpan kehadiran
+        function saveAttendance(studentId, status) {
+            const today = new Date().toDateString();
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            
+            const existingIndex = attendanceData.records.findIndex(record => 
+                record.studentId === studentId && record.date === today
+            );
+            
+            const student = students.find(s => s.id === studentId);
+            
+            if (existingIndex !== -1) {
+                attendanceData.records[existingIndex].status = status;
+                attendanceData.records[existingIndex].time = timeString;
+            } else {
+                attendanceData.records.push({
+                    studentId,
+                    studentName: student.name,
+                    date: today,
+                    time: timeString,
+                    status
+                });
+            }
+            
+            // Auto-save jika diaktifkan
+            if (systemSettings.autoSave) {
+                localStorage.setItem('attendanceDataXIIKesehatan1', JSON.stringify(attendanceData));
+            }
+            
+            updateStatistics();
+            renderAttendanceLog();
+            updateProgressBar();
+            updateLastUpdateTime();
+            
+            showToast(`${student.name}: ${getStatusText(status)}`, 'success');
+            
+            if (status === 'hadir') {
+                playSound('success');
+            }
+            
+            const todayRecords = attendanceData.records.filter(record => record.date === today);
+            if (todayRecords.length === students.length) {
+                setTimeout(() => {
+                    showToast('🎉 Semua siswa sudah tercatat kehadirannya hari ini!', 'success', 5000);
+                    playSound('notification');
+                }, 500);
+            }
+        }
+        
+        // Fungsi untuk memperbarui statistik
+        function updateStatistics() {
+            const today = new Date().toDateString();
+            const todayRecords = attendanceData.records.filter(record => record.date === today);
+            
+            const hadirCount = todayRecords.filter(record => record.status === 'hadir').length;
+            const izinCount = todayRecords.filter(record => record.status === 'izin').length;
+            const sakitCount = todayRecords.filter(record => record.status === 'sakit').length;
+            const alpaCount = todayRecords.filter(record => record.status === 'alpa').length;
+            
+            const totalToday = hadirCount + izinCount + sakitCount + alpaCount;
+            const percentage = Math.round((hadirCount / students.length) * 100);
+            
+            // Update counts
+            document.getElementById('hadirCount').textContent = hadirCount;
+            document.getElementById('izinCount').textContent = izinCount;
+            document.getElementById('sakitCount').textContent = sakitCount;
+            document.getElementById('alpaCount').textContent = alpaCount;
+            
+            // Update today's info
+            document.getElementById('todayPresent').textContent = hadirCount;
+            document.getElementById('todayPercentage').textContent = percentage + '%';
+            
+            document.getElementById('totalAttendance').textContent = totalToday;
+            document.getElementById('totalStudents').textContent = students.length;
+        }
+        
+        // Fungsi untuk update progress bar
+        function updateProgressBar() {
+            const today = new Date().toDateString();
+            const todayRecords = attendanceData.records.filter(record => record.date === today);
+            const percentage = Math.round((todayRecords.length / students.length) * 100);
+            
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            
+            progressBar.style.width = percentage + '%';
+            progressText.textContent = percentage + '% Kehadiran Tercatat (' + todayRecords.length + '/' + students.length + ' siswa)';
+            
+            if (percentage < 50) {
+                progressBar.style.background = 'linear-gradient(to right, #FF6B6B, #FFB88C)';
+            } else if (percentage < 80) {
+                progressBar.style.background = 'linear-gradient(to right, #FFEAA7, #FFB88C)';
+            } else if (percentage < 100) {
+                progressBar.style.background = 'linear-gradient(to right, #55EFC4, #A7FFEB)';
+            } else {
+                progressBar.style.background = 'linear-gradient(to right, #4ECDC4, #74B9FF)';
+            }
+        }
+        
+        // Fungsi untuk merender riwayat kehadiran
+        function renderAttendanceLog() {
+            const attendanceLog = document.getElementById('attendanceLog');
+            const today = new Date().toDateString();
+            const todayRecords = attendanceData.records.filter(record => record.date === today);
+            
+            todayRecords.sort((a, b) => {
+                return b.time.localeCompare(a.time);
+            });
+            
+            attendanceLog.innerHTML = '';
+            
+            if (todayRecords.length === 0) {
+                attendanceLog.innerHTML = '<p style="text-align: center; color: var(--text-light);">Belum ada kehadiran hari ini</p>';
+                return;
+            }
+            
+            todayRecords.forEach(record => {
+                const logItem = document.createElement('div');
+                logItem.className = 'log-item';
+                
+                const statusClass = `badge-${record.status}`;
+                const statusText = getStatusText(record.status);
+                
+                logItem.innerHTML = `
+                    <div class="log-name" title="${record.studentName}">${record.studentName}</div>
+                    <div>
+                        <span class="log-status ${statusClass}">${statusText}</span>
+                        <span class="log-time">${record.time}</span>
+                    </div>
+                `;
+                
+                attendanceLog.appendChild(logItem);
+            });
+        }
+        
+        // Fungsi untuk mendapatkan teks status
+        function getStatusText(status) {
+            const statusMap = {
+                'hadir': 'Hadir',
+                'izin': 'Izin',
+                'sakit': 'Sakit',
+                'alpa': 'Alpa'
+            };
+            return statusMap[status] || status;
+        }
+        
+        // Fungsi untuk membuat file PDF
+        function generatePDF() {
+            const today = new Date();
+            const todayStr = today.toDateString();
+            const todayRecords = attendanceData.records.filter(record => record.date === todayStr);
+            
+            // Buat konten HTML untuk PDF
+            let pdfContent = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Laporan Kehadiran XII-I Kesehatan 1</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #4ECDC4; padding-bottom: 20px; }
+                        h1 { color: #4ECDC4; margin-bottom: 5px; }
+                        .date { color: #666; margin-bottom: 20px; }
+                        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0; }
+                        .stat-box { padding: 15px; border-radius: 10px; text-align: center; color: white; }
+                        .hadir-stat { background: #55EFC4; }
+                        .izin-stat { background: #FFEAA7; color: #E17055; }
+                        .sakit-stat { background: #FFCDCD; color: #FF6B6B; }
+                        .alpa-stat { background: #FD79A8; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 30px; }
+                        th { background-color: #4ECDC4; color: white; padding: 12px; text-align: left; }
+                        td { padding: 10px; border: 1px solid #ddd; }
+                        tr:nth-child(even) { background-color: #f9f9f9; }
+                        .footer { margin-top: 40px; text-align: center; color: #666; font-size: 0.9em; padding-top: 20px; border-top: 1px solid #ddd; }
+                        .summary { background: #f0f9ff; padding: 15px; border-radius: 10px; margin: 20px 0; }
+                        .summary-item { display: flex; justify-content: space-between; margin: 5px 0; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>LAPORAN KEHADIRAN SISWA</h1>
+                        <h2>Kelas XII-I Kesehatan 1</h2>
+                        <div class="date">Tanggal: ${today.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
+                    </div>
+                    
+                    <div class="summary">
+                        <h3>Ringkasan Kehadiran</h3>
+                        <div class="summary-item">
+                            <span>Total Siswa:</span>
+                            <strong>${students.length} siswa</strong>
+                        </div>
+                        <div class="summary-item">
+                            <span>Kehadiran Tercatat:</span>
+                            <strong>${todayRecords.length} siswa</strong>
+                        </div>
+                        <div class="summary-item">
+                            <span>Persentase Kehadiran:</span>
+                            <strong>${Math.round((todayRecords.length / students.length) * 100)}%</strong>
+                        </div>
+                    </div>
+                    
+                    <div class="stats">
+                        <div class="stat-box hadir-stat">
+                            <h3>Hadir</h3>
+                            <p>${todayRecords.filter(r => r.status === 'hadir').length}</p>
+                        </div>
+                        <div class="stat-box izin-stat">
+                            <h3>Izin</h3>
+                            <p>${todayRecords.filter(r => r.status === 'izin').length}</p>
+                        </div>
+                        <div class="stat-box sakit-stat">
+                            <h3>Sakit</h3>
+                            <p>${todayRecords.filter(r => r.status === 'sakit').length}</p>
+                        </div>
+                        <div class="stat-box alpa-stat">
+                            <h3>Alpa</h3>
+                            <p>${todayRecords.filter(r => r.status === 'alpa').length}</p>
+                        </div>
+                    </div>
+                    
+                    <h3>Detail Kehadiran Per Siswa</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama Siswa</th>
+                                <th>NIS</th>
+                                <th>Status</th>
+                                <th>Waktu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            // Sort siswa berdasarkan nama
+            const sortedRecords = [...todayRecords].sort((a, b) => 
+                a.studentName.localeCompare(b.studentName)
+            );
+            
+            sortedRecords.forEach((record, index) => {
+                const student = students.find(s => s.id === record.studentId);
+                pdfContent += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${record.studentName}</td>
+                        <td>${student?.nis || ''}</td>
+                        <td>${getStatusText(record.status)}</td>
+                        <td>${record.time}</td>
+                    </tr>
+                `;
+            });
+            
+            pdfContent += `
+                        </tbody>
+                    </table>
+                    
+                    <div class="footer">
+                        <p>Laporan ini dibuat otomatis oleh Sistem Kehadiran XII-I Kesehatan 1</p>
+                        <p>Dicetak pada: ${today.toLocaleString('id-ID')}</p>
+                        <p>© ${today.getFullYear()} XII-I Kesehatan 1 - All rights reserved</p>
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            // Buat blob dan download
+            const blob = new Blob([pdfContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Laporan_Kehadiran_XII-I_Kesehatan_1_${today.toISOString().split('T')[0]}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('File PDF berhasil dibuat (HTML format)', 'success');
+        }
+        
+        // Fungsi untuk membuat file Excel
+        function generateExcel() {
+            const today = new Date();
+            const todayStr = today.toDateString();
+            const todayRecords = attendanceData.records.filter(record => record.date === todayStr);
+            
+            // Header untuk Excel
+            let excelContent = "LAPORAN KEHADIRAN SISWA\r\n";
+            excelContent += "Kelas XII-I Kesehatan 1\r\n";
+            excelContent += `Tanggal: ${today.toLocaleDateString('id-ID')}\r\n\r\n`;
+            
+            // Ringkasan
+            excelContent += "RINGKASAN KEHADIRAN\r\n";
+            excelContent += `Total Siswa,${students.length}\r\n`;
+            excelContent += `Kehadiran Tercatat,${todayRecords.length}\r\n`;
+            excelContent += `Persentase Kehadiran,${Math.round((todayRecords.length / students.length) * 100)}%\r\n\r\n`;
+            
+            // Statistik
+            excelContent += "STATISTIK KEHADIRAN\r\n";
+            excelContent += "Status,Jumlah\r\n";
+            excelContent += `Hadir,${todayRecords.filter(r => r.status === 'hadir').length}\r\n`;
+            excelContent += `Izin,${todayRecords.filter(r => r.status === 'izin').length}\r\n`;
+            excelContent += `Sakit,${todayRecords.filter(r => r.status === 'sakit').length}\r\n`;
+            excelContent += `Alpa,${todayRecords.filter(r => r.status === 'alpa').length}\r\n\r\n`;
+            
+            // Detail kehadiran
+            excelContent += "DETAIL KEHADIRAN PER SISWA\r\n";
+            excelContent += "No,Nama Siswa,NIS,Status,Waktu\r\n";
+            
+            const sortedRecords = [...todayRecords].sort((a, b) => 
+                a.studentName.localeCompare(b.studentName)
+            );
+            
+            sortedRecords.forEach((record, index) => {
+                const student = students.find(s => s.id === record.studentId);
+                excelContent += `${index + 1},${record.studentName},${student?.nis || ''},${getStatusText(record.status)},${record.time}\r\n`;
+            });
+            
+            // Siswa yang belum tercatat
+            const recordedIds = todayRecords.map(r => r.studentId);
+            const unrecordedStudents = students.filter(s => !recordedIds.includes(s.id));
+            
+            if (unrecordedStudents.length > 0) {
+                excelContent += "\r\nSISWA BELUM TERCATAT\r\n";
+                excelContent += "No,Nama Siswa,NIS\r\n";
+                unrecordedStudents.forEach((student, index) => {
+                    excelContent += `${index + 1},${student.name},${student.nis}\r\n`;
+                });
+            }
+            
+            // Buat blob dan download
+            const blob = new Blob([excelContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Laporan_Kehadiran_XII-I_Kesehatan_1_${today.toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('File Excel (CSV) berhasil dibuat', 'success');
+        }
+        
+        // Fungsi untuk membuat file CSV
+        function generateCSV() {
+            const today = new Date();
+            const todayStr = today.toDateString();
+            const todayRecords = attendanceData.records.filter(record => record.date === todayStr);
+            
+            let csvContent = "Nama Siswa,NIS,Status,Waktu,Tanggal\r\n";
+            
+            todayRecords.forEach(record => {
+                const student = students.find(s => s.id === record.studentId);
+                csvContent += `"${record.studentName}","${student?.nis || ''}","${getStatusText(record.status)}","${record.time}","${record.date}"\r\n`;
+            });
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Data_Kehadiran_XII-I_Kesehatan_1_${today.toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('File CSV berhasil dibuat', 'success');
+        }
+        
+        // Fungsi untuk membuat file JSON
+        function generateJSON() {
+            const today = new Date();
+            const todayStr = today.toDateString();
+            
+            const backupData = {
+                metadata: {
+                    sekolah: "XII-I Kesehatan 1",
+                    tanggalBackup: today.toISOString(),
+                    totalSiswa: students.length,
+                    versiSistem: "2.0"
+                },
+                dataSiswa: students.map(s => ({
+                    id: s.id,
+                    nama: s.name,
+                    nis: s.nis
+                })),
+                dataKehadiran: attendanceData.records.filter(record => record.date === todayStr),
+                ringkasan: {
+                    totalHadir: attendanceData.records.filter(r => r.date === todayStr && r.status === 'hadir').length,
+                    totalIzin: attendanceData.records.filter(r => r.date === todayStr && r.status === 'izin').length,
+                    totalSakit: attendanceData.records.filter(r => r.date === todayStr && r.status === 'sakit').length,
+                    totalAlpa: attendanceData.records.filter(r => r.date === todayStr && r.status === 'alpa').length,
+                    persentaseKehadiran: Math.round((attendanceData.records.filter(r => r.date === todayStr).length / students.length) * 100)
+                }
+            };
+            
+            const dataStr = JSON.stringify(backupData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Backup_Kehadiran_XII-I_Kesehatan_1_${today.toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('File JSON backup berhasil dibuat', 'success');
+        }
+        
+        // Fungsi untuk setup semua kontrol
+        function setupControls() {
+            // Submit attendance
+            document.getElementById('submitAttendance').addEventListener('click', function() {
+                playSound('click');
+                
+                const studentSelect = document.getElementById('studentSelect');
+                const selectedStudentId = parseInt(studentSelect.value);
+                
+                if (!selectedStudentId) {
+                    showToast('Pilih siswa terlebih dahulu', 'warning');
+                    return;
+                }
+                
+                const selectedStatusBtn = document.querySelector('.attendance-status .status-btn.selected');
+                
+                if (!selectedStatusBtn) {
+                    showToast('Pilih status kehadiran terlebih dahulu', 'warning');
+                    return;
+                }
+                
+                const status = selectedStatusBtn.getAttribute('data-status');
+                saveAttendance(selectedStudentId, status);
+                
+                studentSelect.value = '';
+                selectedStatusBtn.classList.remove('selected');
+                renderStudentList();
+            });
+            
+            // Reset attendance
+            document.getElementById('resetAttendance').addEventListener('click', function() {
+                playSound('click');
+                
+                if (confirm('Apakah Anda yakin ingin menghapus semua data kehadiran hari ini?')) {
+                    const today = new Date().toDateString();
+                    attendanceData.records = attendanceData.records.filter(record => record.date !== today);
+                    
+                    if (systemSettings.autoSave) {
+                        localStorage.setItem('attendanceDataXIIKesehatan1', JSON.stringify(attendanceData));
+                    }
+                    
+                    renderStudentList();
+                    updateStatistics();
+                    renderAttendanceLog();
+                    updateProgressBar();
+                    updateLastUpdateTime();
+                    
+                    showToast('Data kehadiran hari ini telah direset', 'success');
+                }
+            });
+            
+            // Mark all present
+            document.getElementById('markAllPresent').addEventListener('click', function() {
+                playSound('click');
+                
+                if (confirm('Tandai semua siswa sebagai HADIR?')) {
+                    const today = new Date().toDateString();
+                    const now = new Date();
+                    const timeString = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                    
+                    students.forEach(student => {
+                        const existingIndex = attendanceData.records.findIndex(record => 
+                            record.studentId === student.id && record.date === today
+                        );
+                        
+                        if (existingIndex !== -1) {
+                            attendanceData.records[existingIndex].status = 'hadir';
+                            attendanceData.records[existingIndex].time = timeString;
+                        } else {
+                            attendanceData.records.push({
+                                studentId: student.id,
+                                studentName: student.name,
+                                date: today,
+                                time: timeString,
+                                status: 'hadir'
+                            });
+                        }
+                    });
+                    
+                    if (systemSettings.autoSave) {
+                        localStorage.setItem('attendanceDataXIIKesehatan1', JSON.stringify(attendanceData));
+                    }
+                    
+                    renderStudentList();
+                    updateStatistics();
+                    renderAttendanceLog();
+                    updateProgressBar();
+                    updateLastUpdateTime();
+                    
+                    showToast('Semua siswa ditandai sebagai Hadir', 'success');
+                }
+            });
+            
+            // Search student
+            document.getElementById('searchStudent').addEventListener('click', function() {
+                playSound('click');
+                const searchTerm = prompt('Masukkan nama atau NIS siswa:');
+                if (searchTerm) {
+                    const filtered = students.filter(student => 
+                        student.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                        student.nis.includes(searchTerm)
+                    );
+                    
+                    if (filtered.length > 0) {
+                        renderStudentList(filtered);
+                        showToast(`Ditemukan ${filtered.length} siswa`, 'info');
+                    } else {
+                        showToast('Siswa tidak ditemukan', 'warning');
+                    }
+                }
+            });
+            
+            // Filter by status
+            document.getElementById('filterByStatus').addEventListener('click', function() {
+                playSound('click');
+                const status = prompt('Filter berdasarkan status (hadir/izin/sakit/alpa):');
+                if (status && ['hadir', 'izin', 'sakit', 'alpa'].includes(status.toLowerCase())) {
+                    const today = new Date().toDateString();
+                    const filteredIds = attendanceData.records
+                        .filter(record => record.date === today && record.status === status.toLowerCase())
+                        .map(record => record.studentId);
+                    
+                    const filteredStudents = students.filter(student => 
+                        filteredIds.includes(student.id)
+                    );
+                    
+                    if (filteredStudents.length > 0) {
+                        renderStudentList(filteredStudents);
+                        showToast(`Ditemukan ${filteredStudents.length} siswa dengan status ${status}`, 'info');
+                    } else {
+                        showToast(`Tidak ada siswa dengan status ${status}`, 'warning');
+                        renderStudentList(students);
+                    }
+                }
+            });
+            
+            // Sort by time
+            document.getElementById('sortByTime').addEventListener('click', function() {
+                playSound('click');
+                const attendanceLog = document.getElementById('attendanceLog');
+                const items = Array.from(attendanceLog.children);
+                
+                items.sort((a, b) => {
+                    const timeA = a.querySelector('.log-time').textContent;
+                    const timeB = b.querySelector('.log-time').textContent;
+                    return timeB.localeCompare(timeA);
+                });
+                
+                items.forEach(item => attendanceLog.appendChild(item));
+                showToast('Riwayat diurutkan berdasarkan waktu', 'info');
+            });
+            
+            // View report
+            document.getElementById('viewReport').addEventListener('click', function() {
+                playSound('click');
+                showReportModal();
+            });
+            
+            // Open settings
+            document.getElementById('openSettings').addEventListener('click', function() {
+                playSound('click');
+                document.getElementById('settingsModal').classList.add('show');
+                document.getElementById('autoSave').checked = systemSettings.autoSave;
+                document.getElementById('notificationSound').checked = systemSettings.notificationSound;
+                document.getElementById('themeColor').value = systemSettings.theme;
+            });
+            
+            // Backup data modal
+            document.getElementById('backupData').addEventListener('click', function() {
+                playSound('click');
+                document.getElementById('backupModal').classList.add('show');
+            });
+            
+            // Print report
+            document.getElementById('printReport').addEventListener('click', function() {
+                playSound('click');
+                printReport();
+            });
+            
+            // Modal close buttons
+            document.getElementById('closeReportModal').addEventListener('click', function() {
+                document.getElementById('reportModal').classList.remove('show');
+            });
+            
+            document.getElementById('closeSettingsModal').addEventListener('click', function() {
+                document.getElementById('settingsModal').classList.remove('show');
+            });
+            
+            document.getElementById('closeBackupModal').addEventListener('click', function() {
+                document.getElementById('backupModal').classList.remove('show');
+            });
+            
+            // Backup file options
+            document.getElementById('exportPDF').addEventListener('click', function() {
+                playSound('click');
+                generatePDF();
+                document.getElementById('backupModal').classList.remove('show');
+            });
+            
+            document.getElementById('exportExcel').addEventListener('click', function() {
+                playSound('click');
+                generateExcel();
+                document.getElementById('backupModal').classList.remove('show');
+            });
+            
+            document.getElementById('exportCSV').addEventListener('click', function() {
+                playSound('click');
+                generateCSV();
+                document.getElementById('backupModal').classList.remove('show');
+            });
+            
+            document.getElementById('exportJSON').addEventListener('click', function() {
+                playSound('click');
+                generateJSON();
+                document.getElementById('backupModal').classList.remove('show');
+            });
+            
+            // Save settings
+            document.getElementById('saveSettings').addEventListener('click', function() {
+                playSound('click');
+                
+                systemSettings.autoSave = document.getElementById('autoSave').checked;
+                systemSettings.notificationSound = document.getElementById('notificationSound').checked;
+                systemSettings.theme = document.getElementById('themeColor').value;
+                
+                soundEnabled = systemSettings.notificationSound;
+                
+                localStorage.setItem('systemSettings', JSON.stringify(systemSettings));
+                
+                document.getElementById('settingsModal').classList.remove('show');
+                showToast('Pengaturan berhasil disimpan', 'success');
+                
+                // Apply theme
+                applyTheme(systemSettings.theme);
+            });
+            
+            // Setup FABs
+            setupFABs();
+        }
+        
+        // Fungsi untuk menampilkan modal laporan
+        function showReportModal() {
+            const today = new Date().toDateString();
+            const todayRecords = attendanceData.records.filter(record => record.date === today);
+            
+            const hadirCount = todayRecords.filter(record => record.status === 'hadir').length;
+            const izinCount = todayRecords.filter(record => record.status === 'izin').length;
+            const sakitCount = todayRecords.filter(record => record.status === 'sakit').length;
+            const alpaCount = todayRecords.filter(record => record.status === 'alpa').length;
+            
+            const percentage = Math.round((todayRecords.length / students.length) * 100);
+            
+            let reportHTML = `
+                <h3 style="color: var(--primary); margin-bottom: 15px;">Laporan Kehadiran Hari Ini</h3>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 20px;">
+                    <div style="background: linear-gradient(135deg, var(--success), var(--primary-light)); 
+                              padding: 15px; border-radius: 10px; color: white; text-align: center;">
+                        <div style="font-size: 0.9rem;">Hadir</div>
+                        <div style="font-size: 2rem; font-weight: 700;">${hadirCount}</div>
+                    </div>
+                    <div style="background: linear-gradient(135deg, var(--warning), #FFD6A5); 
+                              padding: 15px; border-radius: 10px; color: var(--warning-text); text-align: center;">
+                        <div style="font-size: 0.9rem;">Izin</div>
+                        <div style="font-size: 2rem; font-weight: 700;">${izinCount}</div>
+                    </div>
+                    <div style="background: linear-gradient(135deg, var(--accent), #FFCDCD); 
+                              padding: 15px; border-radius: 10px; color: var(--accent); text-align: center;">
+                        <div style="font-size: 0.9rem;">Sakit</div>
+                        <div style="font-size: 2rem; font-weight: 700;">${sakitCount}</div>
+                    </div>
+                    <div style="background: linear-gradient(135deg, var(--danger), #FD79A8); 
+                              padding: 15px; border-radius: 10px; color: white; text-align: center;">
+                        <div style="font-size: 0.9rem;">Alpa</div>
+                        <div style="font-size: 2rem; font-weight: 700;">${alpaCount}</div>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>Total Kehadiran Tercatat:</span>
+                        <strong>${todayRecords.length}/${students.length} siswa</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>Persentase Kehadiran:</span>
+                        <strong>${percentage}%</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Status:</span>
+                        <strong style="color: ${percentage >= 80 ? 'var(--success)' : percentage >= 60 ? 'var(--warning-text)' : 'var(--danger)'}">
+                            ${percentage >= 80 ? 'Baik' : percentage >= 60 ? 'Cukup' : 'Perlu Perhatian'}
+                        </strong>
+                    </div>
+                </div>
+                
+                <h4 style="color: var(--primary); margin-bottom: 10px;">Rekap Per Siswa:</h4>
+                <div style="max-height: 200px; overflow-y: auto;">
+            `;
+            
+            const sortedRecords = [...todayRecords].sort((a, b) => 
+                a.studentName.localeCompare(b.studentName)
+            );
+            
+            sortedRecords.forEach(record => {
+                const statusColors = {
+                    'hadir': 'var(--success)',
+                    'izin': 'var(--warning-text)',
+                    'sakit': 'var(--accent)',
+                    'alpa': 'var(--danger)'
+                };
+                
+                reportHTML += `
+                    <div style="display: flex; justify-content: space-between; 
+                              padding: 8px 0; border-bottom: 1px solid #eee;">
+                        <span>${record.studentName}</span>
+                        <span style="color: ${statusColors[record.status]}; font-weight: 500;">
+                            ${getStatusText(record.status)} (${record.time})
+                        </span>
+                    </div>
+                `;
+            });
+            
+            reportHTML += `</div>`;
+            
+            document.getElementById('reportContent').innerHTML = reportHTML;
+            document.getElementById('reportModal').classList.add('show');
+        }
+        
+        // Fungsi untuk cetak laporan
+        function printReport() {
+            const today = new Date().toDateString();
+            const todayRecords = attendanceData.records.filter(record => record.date === today);
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Laporan Kehadiran XII-I Kesehatan 1</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        h1 { color: #4ECDC4; }
+                        .header { text-align: center; margin-bottom: 30px; }
+                        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0; }
+                        .stat-box { padding: 15px; border-radius: 10px; text-align: center; color: white; }
+                        .hadir { background: #55EFC4; }
+                        .izin { background: #FFEAA7; color: #E17055; }
+                        .sakit { background: #FFCDCD; color: #FF6B6B; }
+                        .alpa { background: #FD79A8; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+                        th { background-color: #f4f4f4; }
+                        .footer { margin-top: 30px; text-align: center; font-size: 0.9em; color: #666; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>Laporan Kehadiran XII-I Kesehatan 1</h1>
+                        <p>Tanggal: ${today}</p>
+                    </div>
+                    
+                    <div class="stats">
+                        <div class="stat-box hadir">
+                            <h3>Hadir</h3>
+                            <p>${todayRecords.filter(r => r.status === 'hadir').length}</p>
+                        </div>
+                        <div class="stat-box izin">
+                            <h3>Izin</h3>
+                            <p>${todayRecords.filter(r => r.status === 'izin').length}</p>
+                        </div>
+                        <div class="stat-box sakit">
+                            <h3>Sakit</h3>
+                            <p>${todayRecords.filter(r => r.status === 'sakit').length}</p>
+                        </div>
+                        <div class="stat-box alpa">
+                            <h3>Alpa</h3>
+                            <p>${todayRecords.filter(r => r.status === 'alpa').length}</p>
+                        </div>
+                    </div>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama Siswa</th>
+                                <th>NIS</th>
+                                <th>Status</th>
+                                <th>Waktu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `);
+            
+            todayRecords.sort((a, b) => a.studentName.localeCompare(b.studentName)).forEach((record, index) => {
+                const student = students.find(s => s.id === record.studentId);
+                printWindow.document.write(`
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${record.studentName}</td>
+                        <td>${student?.nis || ''}</td>
+                        <td>${getStatusText(record.status)}</td>
+                        <td>${record.time}</td>
+                    </tr>
+                `);
+            });
+            
+            printWindow.document.write(`
+                        </tbody>
+                    </table>
+                    
+                    <div class="footer">
+                        <p>Total Siswa: ${students.length} | Kehadiran Tercatat: ${todayRecords.length}</p>
+                        <p>Dicetak pada: ${new Date().toLocaleString('id-ID')}</p>
+                    </div>
+                </body>
+                </html>
+            `);
+            
+            printWindow.document.close();
+            printWindow.print();
+            showToast('Mempersiapkan cetakan...', 'info');
+        }
+        
+        // Fungsi untuk setup FABs
+        function setupFABs() {
+            // Quick attendance
+            document.getElementById('quickAttendance').addEventListener('click', function() {
+                playSound('click');
+                
+                const today = new Date().toDateString();
+                const todayRecords = attendanceData.records.filter(record => record.date === today);
+                const recordedIds = todayRecords.map(record => record.studentId);
+                const unrecordedStudents = students.filter(student => !recordedIds.includes(student.id));
+                
+                if (unrecordedStudents.length === 0) {
+                    showToast('Semua siswa sudah tercatat', 'info');
+                    return;
+                }
+                
+                const randomStudent = unrecordedStudents[Math.floor(Math.random() * unrecordedStudents.length)];
+                const randomStatus = ['hadir', 'izin', 'sakit', 'alpa'][Math.floor(Math.random() * 4)];
+                
+                document.getElementById('studentSelect').value = randomStudent.id;
+                document.querySelectorAll('.attendance-status .status-btn').forEach(btn => {
+                    btn.classList.remove('selected');
+                });
+                
+                const statusBtn = document.querySelector(`.attendance-status .status-btn[data-status="${randomStatus}"]`);
+                if (statusBtn) {
+                    statusBtn.classList.add('selected');
+                    showToast(`Dipilih: ${randomStudent.name} (${getStatusText(randomStatus)})`, 'info');
+                }
+            });
+            
+            // Export data
+            document.getElementById('exportData').addEventListener('click', function() {
+                playSound('click');
+                document.getElementById('backupModal').classList.add('show');
+            });
+            
+            // Sound toggle
+            document.getElementById('soundToggle').addEventListener('click', function() {
+                playSound('click');
+                soundEnabled = !soundEnabled;
+                const icon = this.querySelector('i');
+                
+                if (soundEnabled) {
+                    icon.className = 'fas fa-volume-up';
+                    systemSettings.notificationSound = true;
+                    showToast('Suara diaktifkan', 'success');
+                } else {
+                    icon.className = 'fas fa-volume-mute';
+                    systemSettings.notificationSound = false;
+                    showToast('Suara dimatikan', 'success');
+                }
+                
+                localStorage.setItem('systemSettings', JSON.stringify(systemSettings));
+            });
+            
+            // Dark mode toggle
+            document.getElementById('darkModeToggle').addEventListener('click', function() {
+                playSound('click');
+                isDarkMode = !isDarkMode;
+                systemSettings.darkMode = isDarkMode;
+                
+                const icon = this.querySelector('i');
+                if (isDarkMode) {
+                    icon.className = 'fas fa-sun';
+                    document.body.style.backgroundColor = '#1a1a2e';
+                    document.body.style.color = '#ffffff';
+                    showToast('Mode gelap diaktifkan', 'success');
+                } else {
+                    icon.className = 'fas fa-moon';
+                    document.body.style.backgroundColor = '';
+                    document.body.style.color = '';
+                    showToast('Mode terang diaktifkan', 'success');
+                }
+                
+                localStorage.setItem('systemSettings', JSON.stringify(systemSettings));
+            });
+            
+            // Apply dark mode if enabled
+            if (isDarkMode) {
+                document.getElementById('darkModeToggle').querySelector('i').className = 'fas fa-sun';
+                document.body.style.backgroundColor = '#1a1a2e';
+                document.body.style.color = '#ffffff';
+            }
+        }
+        
+        // Fungsi untuk apply theme
+        function applyTheme(theme) {
+            const root = document.documentElement;
+            
+            const themes = {
+                medical: {
+                    primary: '#4ECDC4',
+                    medical: '#74B9FF',
+                    accent: '#FF6B6B'
+                },
+                ocean: {
+                    primary: '#3B9AE1',
+                    medical: '#5D8BF4',
+                    accent: '#36B5B0'
+                },
+                sunset: {
+                    primary: '#FF8E6E',
+                    medical: '#FFB344',
+                    accent: '#FF6B6B'
+                },
+                forest: {
+                    primary: '#4CAF50',
+                    medical: '#81C784',
+                    accent: '#FF9800'
+                }
+            };
+            
+            const selectedTheme = themes[theme] || themes.medical;
+            
+            root.style.setProperty('--primary', selectedTheme.primary);
+            root.style.setProperty('--medical', selectedTheme.medical);
+            root.style.setProperty('--accent', selectedTheme.accent);
+            
+            showToast(`Tema ${theme} diterapkan`, 'success');
+        }
+        
+        // Inisialisasi aplikasi
+        function initApp() {
+            // Inisialisasi data jika belum ada
+            if (!localStorage.getItem('attendanceDataXIIKesehatan1')) {
+                const today = new Date().toDateString();
+                attendanceData = {
+                    date: today,
+                    records: []
+                };
+                localStorage.setItem('attendanceDataXIIKesehatan1', JSON.stringify(attendanceData));
+                
+                // Tambahkan data contoh
+                setTimeout(() => {
+                    const timeString = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                    attendanceData.records.push(
+                        { studentId: 1, studentName: "Afifah Indah Susanty", date: today, time: "07:45", status: "hadir" },
+                        { studentId: 4, studentName: "Aisyah Nur A'Ni", date: today, time: "07:50", status: "hadir" },
+                        { studentId: 7, studentName: "Anastasya Octavina Wulandari", date: today, time: "07:55", status: "hadir" },
+                        { studentId: 16, studentName: "Fairuz Najla Sheza Azzura", date: today, time: "08:15", status: "izin" }
+                    );
+                    localStorage.setItem('attendanceDataXIIKesehatan1', JSON.stringify(attendanceData));
+                    updateDisplay();
+                }, 1000);
+            }
+            
+            // Load settings
+            if (localStorage.getItem('systemSettings')) {
+                systemSettings = JSON.parse(localStorage.getItem('systemSettings'));
+                soundEnabled = systemSettings.notificationSound;
+                isDarkMode = systemSettings.darkMode;
+                applyTheme(systemSettings.theme);
+            }
+            
+            // Setup display
+            displayCurrentDate();
+            updateDisplay();
+            setupControls();
+            updateLastUpdateTime();
+            
+            // Show welcome message
+            setTimeout(() => {
+                showToast('Selamat datang di Sistem Kehadiran XII-I Kesehatan 1!', 'success', 4000);
+                playSound('notification');
+            }, 1000);
+        }
+        
+        // Fungsi untuk update semua display
+        function updateDisplay() {
+            renderStudentList();
+            populateStudentSelect();
+            updateStatistics();
+            renderAttendanceLog();
+            updateProgressBar();
+        }
+        
+        // Inisialisasi saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', initApp);
+        
+        // Auto-save reminder
+        setInterval(() => {
+            if (systemSettings.autoSave && attendanceData.records.length > 0) {
+                localStorage.setItem('attendanceDataXIIKesehatan1', JSON.stringify(attendanceData));
+                updateLastUpdateTime();
+            }
+        }, 30000); // Auto-save setiap 30 detik
+    </script>
+</body>
+</html>
